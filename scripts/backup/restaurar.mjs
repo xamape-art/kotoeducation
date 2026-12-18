@@ -13,7 +13,7 @@ import { join } from 'node:path'
 
 // Parents before children, so foreign keys are satisfied
 const ORDER = [
-  'clients', 'services', 'pets', 'appointments', 'income', 'expenses', 'invoices',
+  'clients', 'services', 'pets', 'appointments', 'income', 'expenses', 'invoices', 'invoice_appointments',
   'products', 'shop_settings', 'orders', 'gallery_photos', 'contact_requests', 'walk_reports', 'agenda_events',
 ]
 // Columns the database generates itself and won't accept on insert/update

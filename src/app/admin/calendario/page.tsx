@@ -52,6 +52,7 @@ import { categoryLabel, formatPrice } from '@/lib/service-categories'
 import { STATUS_LABELS, STATUS_BADGE, PAYMENT_METHOD_LABELS as METHOD_LABELS } from '@/lib/appointments'
 import { EVENT_TYPE_LABELS, EVENT_TYPE_COLORS } from '@/lib/agenda'
 import AgendaEventDialog from '@/components/admin/AgendaEventDialog'
+import { one } from '@/lib/invoice-appointments'
 import type { AgendaEvent, Appointment, Client, Pet, Service } from '@/types'
 
 const SERVICE_COLORS: Record<string, string> = {
@@ -73,6 +74,8 @@ type ClientWithPets = Pick<Client, 'id' | 'name'> & { pets: Pick<Pet, 'id' | 'na
 
 const APT_SELECT = '*, clients(id, name), pets(id, name), services(id, name, category)'
 
+type AptInvoice = { id: string; number: string; status: 'pending' | 'paid' }
+
 const toApt = (row: any): Apt => ({ ...row, day: parseDbDate(row.date) })
 
 export default function CalendarioPage() {
@@ -88,6 +91,8 @@ export default function CalendarioPage() {
   const [services, setServices] = useState<Service[]>([])
   // Appointments that already have an income in Contabilidad
   const [paidAptIds, setPaidAptIds] = useState<Set<string>>(new Set())
+  // Appointments included in an invoice: they are charged through the invoice, not from here
+  const [aptInvoices, setAptInvoices] = useState<Record<string, AptInvoice>>({})
   const [events, setEvents] = useState<AgendaEvent[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -118,12 +123,13 @@ export default function CalendarioPage() {
   // ─── Fetch ───────────────────────────────────────────────────────────────────
   const fetchAll = async () => {
     setLoading(true)
-    const [apts, cls, svcs, inc, evs] = await Promise.all([
+    const [apts, cls, svcs, inc, evs, links] = await Promise.all([
       supabase.from('appointments').select(APT_SELECT).order('date').order('time'),
       supabase.from('clients').select('id, name, pets(id, name)').order('name'),
       supabase.from('services').select('*').order('category').order('name'),
       supabase.from('income').select('appointment_id').not('appointment_id', 'is', null),
       supabase.from('agenda_events').select('*').order('date').order('time', { nullsFirst: true }),
+      supabase.from('invoice_appointments').select('appointment_id, invoices(id, number, status)'),
     ])
 
     if (apts.error) alertDbError(apts.error, 'cargar las citas')
@@ -133,6 +139,13 @@ export default function CalendarioPage() {
     setClientsList((cls.data as ClientWithPets[]) || [])
     setServices(svcs.data || [])
     setPaidAptIds(new Set((inc.data || []).map((i) => i.appointment_id as string)))
+    if (links.error) alertDbError(links.error, 'cargar las facturas de las citas')
+    const byApt: Record<string, AptInvoice> = {}
+    for (const l of links.data || []) {
+      const inv = one<AptInvoice>(l.invoices)
+      if (inv) byApt[l.appointment_id] = inv
+    }
+    setAptInvoices(byApt)
     setLoading(false)
   }
 
@@ -278,6 +291,24 @@ export default function CalendarioPage() {
     if (!payApt) return
     setPaying(true)
     try {
+      // It may have been added to an invoice since the calendar was loaded
+      const { data: link, error: linkErr } = await supabase
+        .from('invoice_appointments')
+        .select('invoices(id, number, status)')
+        .eq('appointment_id', payApt.id)
+        .maybeSingle()
+      if (linkErr) throw linkErr
+      const inv = link ? one<AptInvoice>(link.invoices) : null
+      if (inv) {
+        alert(
+          `Esta cita está incluida en la factura ${inv.number}. ` +
+            'Cóbrala desde la factura (botón «Marcar cobrada») para que el ingreso no se cuente dos veces.'
+        )
+        setAptInvoices((prev) => ({ ...prev, [payApt.id]: inv }))
+        setPayApt(null)
+        return
+      }
+
       const description = [payApt.services?.name, payApt.pets?.name, payApt.clients?.name]
         .filter(Boolean)
         .join(' · ')
@@ -328,9 +359,10 @@ export default function CalendarioPage() {
 
   // ─── Delete ──────────────────────────────────────────────────────────────────
   const handleDelete = async (apt: Apt) => {
-    const paidNote = paidAptIds.has(apt.id)
-      ? '\n\nEl cobro registrado en Contabilidad se mantendrá.'
+    const invoiceNote = aptInvoices[apt.id]
+      ? `\n\nEstá incluida en la factura ${aptInvoices[apt.id].number}; la factura no cambia.`
       : ''
+    const paidNote = invoiceNote || (paidAptIds.has(apt.id) ? '\n\nEl cobro registrado en Contabilidad se mantendrá.' : '')
     if (!confirm(`¿Eliminar esta cita?${paidNote}\n\nSi solo no se va a hacer, puedes marcarla como cancelada.`)) return
 
     const { error } = await supabase.from('appointments').delete().eq('id', apt.id)
@@ -657,10 +689,25 @@ export default function CalendarioPage() {
                     <div className="flex items-center justify-between mt-2">
                       <span className="text-base font-semibold">{formatPrice(apt.price)}</span>
                       <div className="flex gap-1">
-                        {paidAptIds.has(apt.id) && (
-                          <Badge variant="outline" className="text-xs border-emerald-300 text-emerald-700">
-                            Cobrada
-                          </Badge>
+                        {aptInvoices[apt.id] ? (
+                          <Link href={`/admin/facturas/${aptInvoices[apt.id].id}`}>
+                            <Badge
+                              variant="outline"
+                              className={`text-xs hover:underline ${
+                                aptInvoices[apt.id].status === 'paid'
+                                  ? 'border-emerald-300 text-emerald-700'
+                                  : 'border-amber-300 text-amber-700'
+                              }`}
+                            >
+                              {aptInvoices[apt.id].status === 'paid' ? 'Cobrada' : 'Facturada'} · {aptInvoices[apt.id].number}
+                            </Badge>
+                          </Link>
+                        ) : (
+                          paidAptIds.has(apt.id) && (
+                            <Badge variant="outline" className="text-xs border-emerald-300 text-emerald-700">
+                              Cobrada
+                            </Badge>
+                          )
                         )}
                         <Badge variant="outline" className={`text-xs ${STATUS_BADGE[apt.status] || ''}`}>
                           {STATUS_LABELS[apt.status] || apt.status}
@@ -679,7 +726,7 @@ export default function CalendarioPage() {
                           Hecha
                         </Button>
                       )}
-                      {!paidAptIds.has(apt.id) && apt.status !== 'cancelled' && (
+                      {!paidAptIds.has(apt.id) && !aptInvoices[apt.id] && apt.status !== 'cancelled' && (
                         <Button
                           variant="ghost"
                           size="sm"

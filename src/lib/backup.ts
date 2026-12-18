@@ -10,6 +10,7 @@ const TABLE_LABELS: Record<string, string> = {
   agenda_events: 'Agenda',
   services: 'Tarifas',
   invoices: 'Facturas',
+  invoice_appointments: 'Citas facturadas',
   income: 'Ingresos',
   expenses: 'Gastos',
   products: 'Productos tienda',

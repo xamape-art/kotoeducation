@@ -9,12 +9,13 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { ArrowLeft, Download, Edit, Trash2, CheckCircle2, Undo2, Loader2 } from 'lucide-react'
+import { ArrowLeft, Download, Edit, Trash2, CheckCircle2, Undo2, Loader2, AlertTriangle } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { ISSUER, formatEuro, formatDate, lineTotal } from '@/lib/invoice'
 import { alertDbError } from '@/lib/db-error'
 import { todayDb } from '@/lib/dates'
 import { PAYMENT_METHOD_LABELS as methodLabel } from '@/lib/appointments'
+import { loadInvoiceApts, removeAptIncomes, aptLabel, sumIncome, type InvoiceApt } from '@/lib/invoice-appointments'
 import type { Invoice } from '@/types'
 
 export default function FacturaDetailPage() {
@@ -31,6 +32,10 @@ export default function FacturaDetailPage() {
   const [paidDate, setPaidDate] = useState(todayDb())
   const [paidMethod, setPaidMethod] = useState('transfer')
 
+  // Appointments this invoice bills, and calendar charges of the client that may be the same service
+  const [linkedApts, setLinkedApts] = useState<InvoiceApt[]>([])
+  const [unlinkedCharged, setUnlinkedCharged] = useState<InvoiceApt[]>([])
+
   useEffect(() => {
     const load = async () => {
       const { data, error } = await supabase.from('invoices').select('*').eq('id', invoiceId).single()
@@ -40,6 +45,37 @@ export default function FacturaDetailPage() {
     }
     load()
   }, [invoiceId])
+
+  const loadApts = async (inv: Invoice) => {
+    const linked = await loadInvoiceApts(supabase, { invoiceId: inv.id })
+    // Old invoices have no appointments ticked: point out recent calendar charges that might be in it
+    let unlinked: InvoiceApt[] = []
+    if (inv.status === 'pending' && inv.client_id) {
+      const from = new Date(inv.date)
+      from.setDate(from.getDate() - 60)
+      const fromDb = from.toISOString().slice(0, 10)
+      const clientApts = await loadInvoiceApts(supabase, { clientId: inv.client_id })
+      unlinked = clientApts.filter((a) => a.income && !a.invoice && a.date >= fromDb && a.date <= inv.date)
+    }
+    return { linked, unlinked }
+  }
+
+  useEffect(() => {
+    if (!invoice) return
+    let cancelled = false
+    loadApts(invoice)
+      .then(({ linked, unlinked }) => {
+        if (cancelled) return
+        setLinkedApts(linked)
+        setUnlinkedCharged(unlinked)
+      })
+      .catch((err) => alertDbError(err, 'cargar las citas de la factura'))
+    return () => {
+      cancelled = true
+    }
+  }, [invoice?.id, invoice?.status])
+
+  const chargedLinked = linkedApts.filter((a) => a.income)
 
   // Use the invoice number as the default PDF file name
   useEffect(() => {
@@ -78,6 +114,8 @@ export default function FacturaDetailPage() {
         await supabase.from('income').delete().eq('id', income[0].id)
         throw error
       }
+      // The invoice's income now covers these appointments: drop their calendar charges
+      await removeAptIncomes(supabase, chargedLinked)
       setInvoice(data[0])
       setPaidOpen(false)
     } catch (err) {
@@ -220,6 +258,58 @@ export default function FacturaDetailPage() {
         </div>
       </div>
 
+      {/* Appointments and duplicate-charge warnings (not printed) */}
+      {(linkedApts.length > 0 || unlinkedCharged.length > 0) && (
+        <div className="print:hidden space-y-3">
+          {linkedApts.length > 0 && (
+            <div className="rounded-xl border bg-card p-4 text-sm">
+              <p className="font-medium mb-1">Citas incluidas en esta factura</p>
+              <ul className="text-muted-foreground space-y-0.5">
+                {linkedApts.map((a) => (
+                  <li key={a.id}>
+                    {aptLabel(a)}
+                    {a.income && <span className="text-red-700 font-medium"> · cobrada también en el calendario</span>}
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-muted-foreground mt-2">Estas citas se cobran con la factura, no desde el calendario.</p>
+            </div>
+          )}
+          {invoice.status === 'pending' && chargedLinked.length > 0 && (
+            <div className="flex gap-2 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-800">
+              <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+              <p>
+                {chargedLinked.length === 1 ? 'Una cita de esta factura ya está cobrada' : `${chargedLinked.length} citas de esta factura ya están cobradas`}{' '}
+                en el calendario ({formatEuro(sumIncome(chargedLinked))}). Al marcar la factura como cobrada, esos cobros se
+                quitarán de Contabilidad y quedará solo el ingreso de la factura.
+              </p>
+            </div>
+          )}
+          {invoice.status === 'pending' && unlinkedCharged.length > 0 && (
+            <div className="flex gap-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+              <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+              <div>
+                <p>
+                  Este cliente tiene citas cobradas en el calendario en los 60 días anteriores a la factura que no están en
+                  ninguna factura:
+                </p>
+                <ul className="my-1 list-disc pl-5">
+                  {unlinkedCharged.map((a) => (
+                    <li key={a.id}>
+                      {aptLabel(a)} ({formatEuro(Number(a.income?.amount || 0))})
+                    </li>
+                  ))}
+                </ul>
+                <p>
+                  Si esta factura cobra alguna de ellas, pulsa <strong>Editar</strong> y márcala en «Citas incluidas en la
+                  factura» antes de marcarla como cobrada. Si no, el ingreso quedará duplicado.
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Invoice document */}
       <div className="bg-white text-neutral-900 rounded-xl border shadow-sm p-8 md:p-12 print:border-0 print:shadow-none print:rounded-none print:p-0">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6 pb-8 border-b border-neutral-200">
@@ -316,7 +406,7 @@ export default function FacturaDetailPage() {
 
       {/* Mark as paid dialog */}
       <Dialog open={paidOpen} onOpenChange={setPaidOpen}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Marcar como cobrada</DialogTitle>
           </DialogHeader>
@@ -324,6 +414,35 @@ export default function FacturaDetailPage() {
             <p className="text-sm text-muted-foreground">
               Se registrará un ingreso de {formatEuro(invoice.total)} en Contabilidad.
             </p>
+            {chargedLinked.length > 0 && (
+              <div className="flex gap-2 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+                <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+                <div>
+                  <p>Estas citas ya se cobraron en el calendario:</p>
+                  <ul className="my-1 list-disc pl-5">
+                    {chargedLinked.map((a) => (
+                      <li key={a.id}>
+                        {aptLabel(a)} ({formatEuro(Number(a.income?.amount || 0))})
+                      </li>
+                    ))}
+                  </ul>
+                  <p>
+                    Al guardar se quitarán esos cobros ({formatEuro(sumIncome(chargedLinked))}) de Contabilidad y quedará
+                    solo el de la factura ({formatEuro(invoice.total)}), para no contar el dinero dos veces.
+                  </p>
+                </div>
+              </div>
+            )}
+            {unlinkedCharged.length > 0 && (
+              <div className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+                <p>
+                  Este cliente tiene {unlinkedCharged.length === 1 ? 'una cita cobrada' : `${unlinkedCharged.length} citas cobradas`} en
+                  el calendario que no están en ninguna factura. Si esta factura las incluye, cancela y márcalas antes en{' '}
+                  <strong>Editar</strong>.
+                </p>
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label>Fecha de cobro</Label>

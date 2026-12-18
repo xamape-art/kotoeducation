@@ -8,12 +8,13 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { ArrowLeft, Plus, Trash2, Loader2 } from 'lucide-react'
+import { ArrowLeft, Plus, Trash2, Loader2, AlertTriangle } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { calcTotals, calcTotalsFromGross, formatEuro, formatInvoiceNumber, formatDate, DEFAULT_VAT_RATE } from '@/lib/invoice'
 import { alertDbError } from '@/lib/db-error'
 import { todayDb } from '@/lib/dates'
 import type { Client, Invoice, Service } from '@/types'
+import { loadInvoiceApts, removeAptIncomes, aptLabel, sumIncome, chargedSummary, type InvoiceApt } from '@/lib/invoice-appointments'
 import AddressFields, { parseAddress, formatAddress, type AddressParts } from '@/components/admin/AddressFields'
 
 const nativeSelect =
@@ -47,6 +48,10 @@ export default function InvoiceForm({ invoice, initialClientId }: { invoice?: In
   // Tarifas are public prices with IVA included, so the user types final prices by default
   const [pricesIncludeVat, setPricesIncludeVat] = useState(true)
   const [notes, setNotes] = useState(invoice?.notes || '')
+  // Appointments of the client that this invoice bills (so they can't also be charged from the calendar)
+  const [clientApts, setClientApts] = useState<InvoiceApt[]>([])
+  const [selectedApts, setSelectedApts] = useState<Set<string>>(new Set())
+  const [aptsLoaded, setAptsLoaded] = useState(false)
   const [lines, setLines] = useState<DraftLine[]>(
     invoice
       ? invoice.items.map((i) => ({
@@ -94,6 +99,24 @@ export default function InvoiceForm({ invoice, initialClientId }: { invoice?: In
     load()
   }, [])
 
+  useEffect(() => {
+    if (!clientId && !invoice) return
+    let cancelled = false
+    loadInvoiceApts(supabase, { clientId: clientId || undefined, invoiceId: invoice?.id })
+      .then((apts) => {
+        if (cancelled) return
+        setClientApts(apts)
+        if (!aptsLoaded) {
+          setSelectedApts(new Set(apts.filter((a) => invoice && a.invoice?.id === invoice.id).map((a) => a.id)))
+          setAptsLoaded(true)
+        }
+      })
+      .catch((err) => alertDbError(err, 'cargar las citas del cliente'))
+    return () => {
+      cancelled = true
+    }
+  }, [clientId])
+
   const vat = Number(vatRate) || 0
 
   const filledLines = lines.filter((l) => l.description.trim())
@@ -114,6 +137,8 @@ export default function InvoiceForm({ invoice, initialClientId }: { invoice?: In
 
   const handleSelectClient = (id: string) => {
     setClientId(id)
+    setSelectedApts(new Set())
+    if (!id && !invoice) setClientApts([])
     const client = clients.find((c) => c.id === id)
     if (client) {
       setClientName(client.name)
@@ -152,6 +177,49 @@ export default function InvoiceForm({ invoice, initialClientId }: { invoice?: In
     })
   }
 
+  // Ticking an appointment adds it as a line; unticking removes that line if it wasn't changed
+  const aptLineDescription = (a: InvoiceApt) => aptLabel(a)
+  const aptLinePrice = (a: InvoiceApt) => String(pricesIncludeVat ? a.price : round6(a.price / (1 + vat / 100)))
+
+  const toggleApt = (a: InvoiceApt) => {
+    const next = new Set(selectedApts)
+    if (next.has(a.id)) {
+      next.delete(a.id)
+      setLines((prev) => {
+        const rest = prev.filter((l) => !(l.description === aptLineDescription(a) && l.quantity === '1' && l.price === aptLinePrice(a)))
+        return rest.length ? rest : [{ ...emptyLine }]
+      })
+    } else {
+      next.add(a.id)
+      const line = { description: aptLineDescription(a), quantity: '1', price: aptLinePrice(a) }
+      setLines((prev) => {
+        if (prev.some((l) => l.description === line.description)) return prev
+        const blank = prev.findIndex((l) => !l.description && !l.price)
+        return blank >= 0 ? prev.map((l, i) => (i === blank ? line : l)) : [...prev, line]
+      })
+    }
+    setSelectedApts(next)
+  }
+
+  const selectedList = clientApts.filter((a) => selectedApts.has(a.id))
+  const chargedSelected = selectedList.filter((a) => a.income)
+
+  // Keeps invoice_appointments in step with the ticked appointments
+  const saveAptLinks = async (invoiceId: string) => {
+    const { error: delErr } = await supabase.from('invoice_appointments').delete().eq('invoice_id', invoiceId)
+    if (delErr) throw delErr
+    if (!selectedApts.size) return
+    const { error } = await supabase
+      .from('invoice_appointments')
+      .insert([...selectedApts].map((appointment_id) => ({ invoice_id: invoiceId, appointment_id })))
+    if (error) {
+      if (error.code === '23505') {
+        throw new Error('Alguna de las citas marcadas ya está incluida en otra factura. Recarga la página y revísalo.')
+      }
+      throw error
+    }
+  }
+
   const handleSave = async () => {
     if (!clientName.trim()) {
       alert('El nombre del cliente es obligatorio.')
@@ -159,6 +227,19 @@ export default function InvoiceForm({ invoice, initialClientId }: { invoice?: In
     }
     if (items.length === 0) {
       alert('Añade al menos un concepto.')
+      return
+    }
+
+    // A paid invoice already has its income: calendar charges of newly ticked appointments would count twice
+    const newlyCharged = invoice?.status === 'paid' ? chargedSelected.filter((a) => a.invoice?.id !== invoice.id) : []
+    if (
+      newlyCharged.length &&
+      !confirm(
+        `Esta factura ya está cobrada y estas citas también se cobraron en el calendario:\n\n${chargedSummary(newlyCharged)}\n\n` +
+          `Para no contar el dinero dos veces, se eliminarán esos ${newlyCharged.length === 1 ? 'cobro' : 'cobros'} ` +
+          `(${formatEuro(sumIncome(newlyCharged))}) de Contabilidad y quedará solo el ingreso de la factura. ¿Continuar?`
+      )
+    ) {
       return
     }
 
@@ -186,6 +267,8 @@ export default function InvoiceForm({ invoice, initialClientId }: { invoice?: In
       if (invoice) {
         const { error } = await supabase.from('invoices').update(payload).eq('id', invoice.id)
         if (error) throw error
+        await saveAptLinks(invoice.id)
+        await removeAptIncomes(supabase, newlyCharged)
         // A paid invoice has an income in Contabilidad that must keep the same amount
         if (invoice.income_id) {
           const { error: incErr } = await supabase
@@ -222,6 +305,12 @@ export default function InvoiceForm({ invoice, initialClientId }: { invoice?: In
           .insert([{ ...payload, year, seq, number: formatInvoiceNumber(year, seq) }])
           .select()
         if (error) throw error
+        try {
+          await saveAptLinks(data[0].id)
+        } catch (linkErr) {
+          // The invoice exists: open it and let the admin fix the appointments from "Editar"
+          alertDbError(linkErr, 'guardar las citas de la factura')
+        }
         router.push(`/admin/facturas/${data[0].id}`)
       }
     } catch (err) {
@@ -316,6 +405,61 @@ export default function InvoiceForm({ invoice, initialClientId }: { invoice?: In
           </CardContent>
         </Card>
       </div>
+
+      {/* Appointments billed by this invoice */}
+      {(clientId || clientApts.length > 0) && (
+        <Card className="border border-border/60 shadow-sm">
+          <CardHeader className="pb-3">
+            <CardTitle className="font-display text-base font-semibold">Citas incluidas en la factura</CardTitle>
+            <p className="text-xs text-muted-foreground">
+              Marca las citas que cobra esta factura. Se añaden como conceptos y ya no se podrán cobrar desde el calendario,
+              para que el ingreso no se cuente dos veces.
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {clientApts.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Este cliente no tiene citas.</p>
+            ) : (
+              <div className="max-h-72 overflow-y-auto rounded-md border divide-y">
+                {clientApts.map((a) => {
+                  const otherInvoice = a.invoice && a.invoice.id !== invoice?.id ? a.invoice : null
+                  return (
+                    <label
+                      key={a.id}
+                      className={`flex items-center gap-3 px-3 py-2 text-sm ${otherInvoice ? 'opacity-50' : 'cursor-pointer hover:bg-muted/30'}`}
+                    >
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 accent-primary"
+                        checked={selectedApts.has(a.id)}
+                        disabled={!!otherInvoice}
+                        onChange={() => toggleApt(a)}
+                      />
+                      <span className="flex-1 min-w-0 truncate">{aptLabel(a)}</span>
+                      {otherInvoice ? (
+                        <span className="text-xs text-muted-foreground shrink-0">En factura {otherInvoice.number}</span>
+                      ) : a.income ? (
+                        <span className="text-xs font-medium text-red-700 shrink-0">Ya cobrada en el calendario</span>
+                      ) : null}
+                      <span className="w-16 text-right font-medium shrink-0">{formatEuro(a.price)}</span>
+                    </label>
+                  )
+                })}
+              </div>
+            )}
+            {chargedSelected.length > 0 && (
+              <div className="flex gap-2 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+                <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+                <p>
+                  {chargedSelected.length === 1 ? 'Una cita marcada ya está cobrada' : `${chargedSelected.length} citas marcadas ya están cobradas`}{' '}
+                  en el calendario ({formatEuro(sumIncome(chargedSelected))}). Cuando la factura quede cobrada, esos cobros
+                  se quitarán de Contabilidad y quedará solo el ingreso de la factura, para no contar el dinero dos veces.
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Lines */}
       <Card className="border border-border/60 shadow-sm">
