@@ -127,7 +127,10 @@ export default function FacturaDetailPage() {
 
   const handleMarkPending = async () => {
     if (!invoice) return
-    if (!confirm('¿Marcar como pendiente? Se eliminará el ingreso asociado en Contabilidad.')) return
+    const aptNote = linkedApts.length
+      ? '\n\nSi al cobrarla se quitaron cobros del calendario de sus citas, esos cobros no vuelven.'
+      : ''
+    if (!confirm(`¿Marcar como pendiente? Se eliminará el ingreso asociado en Contabilidad.${aptNote}`)) return
     setBusy(true)
     try {
       if (invoice.income_id) {
@@ -165,7 +168,8 @@ export default function FacturaDetailPage() {
       )
       return
     }
-    if (!confirm(`¿Eliminar la factura ${invoice.number}?`)) return
+    const incomeNote = invoice.income_id ? '\n\nTambién se eliminará su ingreso en Contabilidad.' : ''
+    if (!confirm(`¿Eliminar la factura ${invoice.number}?${incomeNote}`)) return
 
     try {
       if (invoice.income_id) {

@@ -16,6 +16,17 @@ export type Novedad = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-12-18f',
+    fecha: '2026-12-18',
+    titulo: 'Botón «Más» en el móvil y avisos más claros',
+    cambios: [
+      'En el móvil, el botón «Más» de la barra de abajo da acceso a Pedidos, Tienda, Tarifas, Galería, Copias de seguridad y Manual.',
+      'Al eliminar una factura cobrada, la app avisa de que también se elimina su ingreso en Contabilidad.',
+      'Al pasar a pendiente una factura con citas, avisa de que los cobros del calendario que se quitaron al cobrarla no vuelven.',
+      'Al cancelar un pedido, recuerda que su factura y su ingreso no se borran.',
+    ],
+  },
+  {
     id: '2026-12-18e',
     fecha: '2026-12-18',
     titulo: 'Manual del panel',

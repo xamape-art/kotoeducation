@@ -62,7 +62,7 @@ export default function PedidosPage() {
 
   const setStatus = async (status: OrderStatus) => {
     if (!selected) return
-    if (status === 'cancelled' && !confirm('¿Cancelar el pedido? Si ya está cobrado, haz el reembolso desde Stripe.')) return
+    if (status === 'cancelled' && !confirm('¿Cancelar el pedido? Si ya está cobrado, haz el reembolso desde Stripe.\n\nSu factura y su ingreso en Contabilidad no se borran.')) return
     setBusy(true)
     const { data, error } = await supabase.from('orders').update({ status }).eq('id', selected.id).select().single()
     setBusy(false)

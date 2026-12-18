@@ -55,9 +55,9 @@ export const MANUAL: Seccion[] = [
             'En el ordenador, el menú está a la izquierda: Dashboard, Clientes, Calendario, Contabilidad, Facturas, Pedidos, Tienda, Tarifas, Galería, Copias de seguridad y Manual.'
           ),
           p(
-            'En el móvil, la barra de abajo tiene Dashboard, Clientes, Calendario, Finanzas (es Contabilidad), Facturas y Pedidos. Arriba hay botones con icono para **Novedades**, **Manual**, **Copias**, **Contraseña** y **Salir**.'
+            'En el móvil, la barra de abajo tiene Dashboard, Clientes, Calendario, Finanzas (es Contabilidad), Facturas y **Más**. **Más** abre el resto: Pedidos, Tienda, Tarifas, Galería, Copias de seguridad y Manual.'
           ),
-          nota('Tienda, Tarifas y Galería no están en la barra del móvil: es más cómodo gestionarlas desde el ordenador.'),
+          p('Arriba hay botones con icono para **Novedades**, **Manual**, **Copias**, **Contraseña** y **Salir**.'),
         ],
       },
       {
@@ -603,7 +603,7 @@ export const MANUAL: Seccion[] = [
             'Al enviarlo, escribe el número de seguimiento (opcional) y pulsa **Enviado**: el cliente recibe un correo.',
             'Cuando llegue, pulsa **Marcar como entregado**.'
           ),
-          aviso('**Cancelar pedido** no devuelve el dinero: el reembolso se hace en Stripe. Tampoco borra su factura ni su ingreso.'),
+          aviso('**Cancelar pedido** no devuelve el dinero: el reembolso se hace en Stripe. Tampoco borra su factura ni su ingreso en Contabilidad; la app lo recuerda al cancelar.'),
           p('El cobro, la factura y el ingreso de cada pedido se crean solos; ver [Pedidos de la tienda online](#cobros-tienda).'),
         ],
       },
