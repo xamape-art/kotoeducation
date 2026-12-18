@@ -16,6 +16,7 @@ import {
   LogOut,
   ChevronRight,
   DatabaseBackup,
+  BookOpen,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
@@ -32,6 +33,7 @@ const navItems = [
   { href: '/admin/tarifas', icon: Tag, label: 'Tarifas' },
   { href: '/admin/galeria', icon: Images, label: 'Galería' },
   { href: '/admin/copias', icon: DatabaseBackup, label: 'Copias de seguridad' },
+  { href: '/admin/manual', icon: BookOpen, label: 'Manual' },
 ]
 
 export default function AdminSidebar() {

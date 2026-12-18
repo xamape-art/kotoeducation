@@ -16,6 +16,15 @@ export type Novedad = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-12-18e',
+    fecha: '2026-12-18',
+    titulo: 'Manual del panel',
+    cambios: [
+      'Nuevo botón «Manual» arriba y en el menú: explica cómo funciona cada parte del panel.',
+      'Tiene un índice para ir directamente al tema que te interese y un buscador.',
+    ],
+  },
+  {
     id: '2026-12-18d',
     fecha: '2026-12-18',
     titulo: 'Copias de seguridad en el panel',

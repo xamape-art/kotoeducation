@@ -6,6 +6,8 @@ import HeaderUserMenu from '@/components/admin/HeaderUserMenu'
 import MobileNav from '@/components/admin/MobileNav'
 import AvisoVersion from '@/components/admin/AvisoVersion'
 import Novedades from '@/components/admin/Novedades'
+import Link from 'next/link'
+import { BookOpen } from 'lucide-react'
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient()
@@ -27,6 +29,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </div>
           <div className="flex items-center gap-1">
             <Novedades />
+            <Link
+              href="/admin/manual"
+              title="Manual del panel"
+              className="inline-flex items-center h-8 px-2.5 rounded-lg gap-1.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Manual</span>
+            </Link>
             <HeaderUserMenu email={user.email || ''} />
           </div>
         </header>
