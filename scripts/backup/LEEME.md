@@ -4,7 +4,8 @@
 |---|---|---|---|
 | **Supabase Pro** | Toda la base de datos | Cada día, automático | En Supabase (últimos 7 días) |
 | **Correo nocturno** | Todos los datos (Excel + archivo para restaurar) y las fotos nuevas | Cada noche, automático | Gmail de kotoeducation@gmail.com |
-| **Botón "Copia"** | Todos los datos en Excel | Cuando queráis | Se descarga en vuestro ordenador |
+| **Copia nocturna en el panel** | Todos los datos | Cada noche, automático | Panel → Copias de seguridad (30 días) |
+| **Copia manual** | Todos los datos | Cuando queráis, con "Hacer copia ahora" | Panel → Copias de seguridad (sin caducidad) y también por correo |
 | **Papelera de fotos** | Las fotos borradas de la galería | 30 días | En Supabase |
 
 > ⚠️ Las copias contienen datos personales de los clientes: nombres, teléfonos, direcciones y NIF. No reenviéis los correos de copia ni compartáis los archivos.
@@ -78,9 +79,16 @@ Las copias quedarán en la etiqueta **Copias**, ordenadas por fecha.
    - `copia-AAAA-MM-DD.json`: lo mismo, para restaurar la base de datos.
 2. **"Fotos nuevas Koto Education · fecha"**, solo si ese día se han subido fotos (galería, mascotas o tienda). Si pesan mucho, llegan en varios correos: "(1 de 2)", "(2 de 2)". Alguna foto puede llegar dos veces; es a propósito, para que ninguna se quede sin copia.
 
-## Botón "Copia" del panel
+## Pantalla "Copias de seguridad" del panel
 
-En la barra de arriba del panel, junto a "Contraseña" y "Salir". Descarga al momento un Excel con todos los datos. Es útil antes de presentar el IVA o al cerrar el año.
+Se abre con el botón **Copias** de la barra de arriba o desde el menú lateral.
+
+- **Hacer copia ahora**: guarda una copia con una nota opcional ("antes de cerrar el año"). Se guarda en el panel sin caducidad y llega también por correo.
+- **Lista de copias**: las manuales, las automáticas de cada noche (30 días) y las de "Antes de restaurar". Cada una se puede descargar en **Excel** o **Restaurar**.
+- **Restaurar**: se elige todo o solo algunos apartados (Clientes y mascotas, Citas, Facturas...). Antes de tocar nada, la pantalla enseña qué cambiaría y hay que escribir RESTAURAR. Justo antes, la app guarda sola una copia "Antes de restaurar": restaurándola se deshace todo.
+- Restaurar recupera lo borrado y devuelve lo modificado a como estaba; lo creado después de la copia se queda. Si falla, no se cambia nada.
+
+Las copias del panel se guardan en Supabase (almacén privado `copias`). Si se perdiera Supabase entero, quedan las de Gmail.
 
 ## Papelera de fotos
 
@@ -90,7 +98,9 @@ Cuando se borra una foto de la galería, desaparece de la web, pero el archivo s
 
 ## Restaurar
 
-**Unos pocos datos** (por ejemplo, un cliente borrado por error): abrid el Excel de la última copia y copiad los datos a mano en el panel.
+**Lo normal: desde el panel**, en **Copias de seguridad** → **Restaurar** (ver arriba). No hace falta nadie técnico.
+
+**Unos pocos datos** (por ejemplo, un cliente borrado por error): restaurad solo el apartado **Clientes y mascotas**, o abrid el Excel de la copia y copiad los datos a mano.
 
 **Una foto:** buscadla en Gmail, en los correos "Fotos nuevas", y volved a subirla.
 

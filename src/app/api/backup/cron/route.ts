@@ -2,14 +2,14 @@ import { NextResponse } from 'next/server'
 import { timingSafeEqual } from 'node:crypto'
 import {
   fetchBackupData,
-  buildBackupWorkbook,
-  backupSummary,
   todayInSpain,
   newPhotoBatches,
   downloadPhoto,
   emptyOldTrash,
 } from '@/lib/backup'
 import { sendEmail, emailLayout, OWNER_EMAIL } from '@/lib/email'
+import { emailBackupData } from '@/lib/backup-email'
+import { createStoredBackup, pruneAutoBackups } from '@/lib/backup-store'
 
 export const maxDuration = 300
 
@@ -27,36 +27,6 @@ function isAuthorized(request: Request) {
 }
 
 const uiDate = (date: string) => date.split('-').reverse().join('/')
-
-async function emailData(date: string) {
-  const data = await fetchBackupData()
-  const xlsx = await buildBackupWorkbook(data, date)
-  const summary = backupSummary(data)
-
-  const sent = await sendEmail({
-    to: OWNER_EMAIL,
-    subject: `Copia de seguridad Koto Education · ${date}`,
-    html: emailLayout(
-      `Copia de seguridad del ${uiDate(date)}`,
-      `<p>Adjunta va la copia de todos los datos del panel:</p>
-       <ul>${summary.map((s) => `<li>${s}</li>`).join('')}</ul>
-       <p><strong>copia-${date}.xlsx</strong>: para consultar los datos en Excel o Google Sheets.<br>
-       <strong>copia-${date}.json</strong>: para restaurar la base de datos si hiciera falta.</p>
-       <p>Si hoy se han subido fotos, llegan en otro correo "Fotos nuevas".</p>
-       <p style="color:#999;font-size:12px">Contiene datos personales de clientes: no reenvíes este correo.</p>`
-    ),
-    attachments: [
-      {
-        filename: `copia-${date}.xlsx`,
-        content: xlsx,
-        contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      },
-      { filename: `copia-${date}.json`, content: JSON.stringify({ date, tables: data }), contentType: 'application/json' },
-    ],
-  })
-  if (!sent) throw new Error('No se pudo enviar el correo con los datos')
-  return summary
-}
 
 async function emailNewPhotos(date: string) {
   const since = new Date(Date.now() - PHOTO_WINDOW_HOURS * 3600000)
@@ -98,10 +68,19 @@ export async function GET(request: Request) {
   const date = todayInSpain()
   try {
     // Data first: a problem with the photos must never cost us the data copy
-    const summary = await emailData(date)
+    const data = await fetchBackupData()
+    // Also kept in the panel (Copias de seguridad) so it can be restored from there
+    let stored: string | null = null
+    try {
+      stored = (await createStoredBackup('auto', { data })).backup.id
+      await pruneAutoBackups()
+    } catch (err) {
+      console.error('Storing the nightly copy failed:', err)
+    }
+    const summary = await emailBackupData(data, date)
     const photos = await emailNewPhotos(date)
     const trashEmptied = await emptyOldTrash()
-    return NextResponse.json({ ok: true, date, summary, photos, trashEmptied })
+    return NextResponse.json({ ok: true, date, summary, stored, photos, trashEmptied })
   } catch (err) {
     console.error('Backup failed:', err)
     return NextResponse.json({ error: String(err) }, { status: 500 })

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { DatabaseBackup, KeyRound, LogOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -64,10 +65,10 @@ export default function HeaderUserMenu({ email }: { email: string }) {
         size="sm"
         className="h-8 px-2.5 rounded-lg gap-1.5 text-xs font-medium text-muted-foreground"
       >
-        <a href="/api/backup/descargar" download title="Descargar una copia de seguridad en Excel">
+        <Link href="/admin/copias" title="Copias de seguridad: hacer, descargar y restaurar">
           <DatabaseBackup className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Copia</span>
-        </a>
+          <span className="hidden sm:inline">Copias</span>
+        </Link>
       </Button>
       <Button
         variant="ghost"

@@ -3,7 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { TRASH_PREFIX, TRASH_DAYS, trashedAt } from '@/lib/photo-trash'
 
 // Spanish sheet names for the known tables; any new table is included with its own name
-const TABLE_LABELS: Record<string, string> = {
+export const TABLE_LABELS: Record<string, string> = {
   clients: 'Clientes',
   pets: 'Mascotas',
   appointments: 'Citas',
@@ -22,11 +22,12 @@ const TABLE_LABELS: Record<string, string> = {
 }
 
 const PAGE_SIZE = 1000
+const NOT_BACKED_UP = ['backups']
 
 export type BackupData = Record<string, Record<string, unknown>[]>
 
 // Every table exposed by the API, read in full with the service role (bypasses RLS)
-async function listTables() {
+export async function listTables() {
   const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/`, {
     headers: {
       apikey: process.env.SUPABASE_SERVICE_ROLE_KEY!,
@@ -36,7 +37,10 @@ async function listTables() {
   })
   if (!res.ok) throw new Error(`No se pudo leer la lista de tablas (${res.status})`)
   const spec = await res.json()
-  return Object.keys(spec.definitions || {}).sort()
+  // The list of stored copies is not data to back up or restore
+  return Object.keys(spec.definitions || {})
+    .filter((t) => !NOT_BACKED_UP.includes(t))
+    .sort()
 }
 
 export async function fetchBackupData(): Promise<BackupData> {

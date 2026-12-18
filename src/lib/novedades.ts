@@ -16,6 +16,16 @@ export type Novedad = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-12-18d',
+    fecha: '2026-12-18',
+    titulo: 'Copias de seguridad en el panel',
+    cambios: [
+      'Nueva pantalla «Copias de seguridad» (botón «Copias» arriba y en el menú). Con «Hacer copia ahora» guardas una copia cuando quieras, con una nota opcional.',
+      'Ahí están también las copias automáticas de cada noche, guardadas 30 días. Las manuales no caducan.',
+      'Cualquier copia se puede restaurar desde el panel, entera o solo algunos apartados. Antes se enseña qué va a cambiar y se guarda sola una copia de cómo estaba todo, para poder deshacerlo.',
+    ],
+  },
+  {
     id: '2026-12-18c',
     fecha: '2026-12-18',
     titulo: 'Ventana de novedades',

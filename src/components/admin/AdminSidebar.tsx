@@ -15,6 +15,7 @@ import {
   PawPrint,
   LogOut,
   ChevronRight,
+  DatabaseBackup,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
@@ -30,6 +31,7 @@ const navItems = [
   { href: '/admin/tienda', icon: ShoppingBag, label: 'Tienda' },
   { href: '/admin/tarifas', icon: Tag, label: 'Tarifas' },
   { href: '/admin/galeria', icon: Images, label: 'Galería' },
+  { href: '/admin/copias', icon: DatabaseBackup, label: 'Copias de seguridad' },
 ]
 
 export default function AdminSidebar() {
