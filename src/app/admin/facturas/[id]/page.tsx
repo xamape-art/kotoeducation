@@ -14,13 +14,8 @@ import { createClient } from '@/lib/supabase/client'
 import { ISSUER, formatEuro, formatDate, lineTotal } from '@/lib/invoice'
 import { alertDbError } from '@/lib/db-error'
 import { todayDb } from '@/lib/dates'
+import { PAYMENT_METHOD_LABELS as methodLabel } from '@/lib/appointments'
 import type { Invoice } from '@/types'
-
-const methodLabel: Record<string, string> = {
-  cash: 'Efectivo',
-  transfer: 'Transferencia',
-  card: 'Tarjeta',
-}
 
 export default function FacturaDetailPage() {
   const supabase = createClient()
@@ -344,6 +339,7 @@ export default function FacturaDetailPage() {
                   <option value="transfer">Transferencia</option>
                   <option value="cash">Efectivo</option>
                   <option value="card">Tarjeta</option>
+                  <option value="bizum">Bizum</option>
                 </select>
               </div>
             </div>

@@ -45,6 +45,7 @@ const methodColor: Record<string, string> = {
   cash: 'bg-emerald-50 border-emerald-200 text-emerald-700',
   transfer: 'bg-blue-50 border-blue-200 text-blue-700',
   card: 'bg-purple-50 border-purple-200 text-purple-700',
+  bizum: 'bg-cyan-50 border-cyan-200 text-cyan-700',
 }
 
 // Helpers for date formatting
@@ -634,6 +635,7 @@ export default function ContabilidadPage() {
                     <SelectItem value="cash">Efectivo</SelectItem>
                     <SelectItem value="transfer">Transferencia</SelectItem>
                     <SelectItem value="card">Tarjeta</SelectItem>
+                    <SelectItem value="bizum">Bizum</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
