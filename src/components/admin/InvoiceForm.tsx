@@ -378,6 +378,11 @@ export default function InvoiceForm({ invoice, initialClientId }: { invoice?: In
               <div className="space-y-1.5">
                 <Label>Fecha</Label>
                 <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} disabled={!!invoice} />
+                <p className="text-[11px] text-muted-foreground leading-snug">
+                  {invoice
+                    ? 'No se puede cambiar una vez creada, por la numeración.'
+                    : 'Revísala bien: una vez creada no se podrá cambiar.'}
+                </p>
               </div>
               <div className="space-y-1.5">
                 <Label>IVA (%)</Label>

@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import AvisoCopias from '@/components/admin/AvisoCopias'
 import {
   DatabaseBackup,
   Download,
@@ -195,6 +196,8 @@ export default function CopiasPage() {
           tienen su propia copia por correo.
         </p>
       </div>
+
+      <AvisoCopias />
 
       {/* Make a copy now */}
       <Card className="border border-border/60 shadow-sm">

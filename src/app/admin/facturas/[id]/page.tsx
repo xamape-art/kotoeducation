@@ -164,7 +164,7 @@ export default function FacturaDetailPage() {
     if (last?.[0] && last[0].seq !== invoice.seq) {
       alert(
         'Solo se puede eliminar la última factura del año para no dejar huecos en la numeración. ' +
-          'Si esta factura es incorrecta, edítala o emite una factura rectificativa.'
+          'Si esta factura es incorrecta, edítala para corregirla. Si hace falta una factura rectificativa, consúltalo con la gestoría.'
       )
       return
     }

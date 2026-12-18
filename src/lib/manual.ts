@@ -514,6 +514,7 @@ export const MANUAL: Seccion[] = [
           aviso(
             'Solo se puede eliminar la última factura del año, para no dejar huecos en la numeración. Si otra factura está mal, edítala. Al eliminar una factura se elimina también su ingreso.'
           ),
+          nota('La app no hace facturas rectificativas. Si necesitas una, consúltalo con la gestoría.'),
         ],
       },
     ],
@@ -537,6 +538,7 @@ export const MANUAL: Seccion[] = [
             'Pulsa **Guardar**.'
           ),
           nota('Una tarifa con precio 0 sale en la web como «Consultar».'),
+          nota('Cambiar el precio de una tarifa no cambia las citas ni las facturas que ya existen: cada una guarda su propio precio.'),
         ],
       },
       {
@@ -600,7 +602,7 @@ export const MANUAL: Seccion[] = [
           pasos(
             'Abre el pedido para ver los productos, la dirección y el contacto.',
             'Pulsa **Empezar a prepararlo** cuando te pongas con él.',
-            'Al enviarlo, escribe el número de seguimiento (opcional) y pulsa **Enviado**: el cliente recibe un correo.',
+            'Al enviarlo, escribe el número de seguimiento (opcional) y pulsa **Enviado**. La app pide confirmación y el cliente recibe un correo. !!Revisa el número de seguimiento antes de confirmar: el correo no se puede deshacer.!!',
             'Cuando llegue, pulsa **Marcar como entregado**.'
           ),
           aviso('**Cancelar pedido** no devuelve el dinero: el reembolso se hace en Stripe. Tampoco borra su factura ni su ingreso en Contabilidad; la app lo recuerda al cancelar.'),
@@ -623,7 +625,7 @@ export const MANUAL: Seccion[] = [
           pasos(
             'En [Galería](/admin/galeria), pulsa **Subir foto**.',
             'Elige la foto, escribe una descripción y elige la categoría (Paseo, Perros, Gatos, Cuidado o General).',
-            '**Visible en web** viene marcado: desmárcalo si no quieres que salga todavía.',
+            '**Visible en web** viene desmarcado. !!Si lo marcas, la foto se verá en la web en cuanto la subas.!!',
             'Pulsa **Subir**.'
           ),
         ],
@@ -634,7 +636,7 @@ export const MANUAL: Seccion[] = [
         bloques: [
           lista(
             'El lápiz cambia la descripción y la categoría.',
-            'El ojo la oculta o la muestra en la web al momento.',
+            'El ojo la oculta o la muestra en la web al momento. !!Ocultar no es borrar: quien tenga el enlace directo de la foto aún puede verla. Si una foto no debe estar en internet, elimínala.!!',
             'La papelera la elimina de la galería y de la web.'
           ),
           nota(
@@ -662,6 +664,9 @@ export const MANUAL: Seccion[] = [
             ['Antes de restaurar', 'Sola, justo antes de cada restauración', 'En el panel, hasta que la borres']
           ),
           p('Las copias guardan clientes, mascotas, citas, agenda, tarifas, facturas, contabilidad y tienda. Las fotos tienen su propia copia por correo cada noche.'),
+          p(
+            '!!Si un día no llega el correo «Copia de seguridad», o el panel avisa en rojo de que las copias automáticas no se están haciendo, haz una copia manual y avisa a quien lleve la parte técnica.!! El aviso sale en el Dashboard y en Copias de seguridad cuando la última copia automática tiene más de un día y medio.'
+          ),
           aviso('Las copias contienen datos personales de los clientes. No reenvíes los correos de copia ni compartas los archivos.'),
         ],
       },

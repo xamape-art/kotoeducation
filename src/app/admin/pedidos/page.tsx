@@ -76,6 +76,13 @@ export default function PedidosPage() {
 
   const markShipped = async () => {
     if (!selected) return
+    const trackingNote = tracking.trim() ? `Número de seguimiento: ${tracking.trim()}` : 'Sin número de seguimiento.'
+    if (
+      !confirm(
+        `¿Marcar como enviado? Se enviará ahora un email a ${selected.customer_email} avisando del envío, y no se puede deshacer.\n\n${trackingNote}`
+      )
+    )
+      return
     setBusy(true)
     try {
       const res = await fetch(`/api/tienda/pedidos/${selected.id}/enviado`, {

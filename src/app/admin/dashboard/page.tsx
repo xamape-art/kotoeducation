@@ -1,5 +1,6 @@
 'use client'
 
+import AvisoCopias from '@/components/admin/AvisoCopias'
 import { useState, useEffect } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -178,6 +179,8 @@ export default function DashboardPage() {
         <h1 className="font-display text-3xl font-bold tracking-tight">Dashboard</h1>
         <p className="text-muted-foreground capitalize">{today}</p>
       </div>
+
+      <AvisoCopias enlace />
 
       {/* Stats cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

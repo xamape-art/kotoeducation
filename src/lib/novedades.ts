@@ -16,6 +16,17 @@ export type Novedad = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-12-18g',
+    fecha: '2026-12-18',
+    titulo: 'Más avisos para evitar sustos',
+    cambios: [
+      'Si las copias automáticas de cada noche dejan de hacerse, sale un aviso rojo en el Dashboard y en Copias de seguridad.',
+      'Las fotos nuevas de la galería ya no se publican solas: «Visible en web» viene desmarcado, y si lo marcas avisa de que se verá en la web.',
+      'Antes de marcar un pedido como enviado, la app pide confirmación, porque el correo al cliente no se puede deshacer.',
+      'En la factura, junto a la fecha, se explica que no se puede cambiar una vez creada.',
+    ],
+  },
+  {
     id: '2026-12-18f',
     fecha: '2026-12-18',
     titulo: 'Botón «Más» en el móvil y avisos más claros',

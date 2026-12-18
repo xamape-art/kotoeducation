@@ -59,7 +59,8 @@ export default function GaleriaAdminPage() {
   const [uploadFile, setUploadFile] = useState<File | null>(null)
   const [uploadCaption, setUploadCaption] = useState('')
   const [uploadCategory, setUploadCategory] = useState('general')
-  const [uploadPublic, setUploadPublic] = useState(true)
+  // Off by default: a photo only goes on the website when you decide so
+  const [uploadPublic, setUploadPublic] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [uploadPreview, setUploadPreview] = useState<string | null>(null)
 
@@ -101,7 +102,7 @@ export default function GaleriaAdminPage() {
     setUploadFile(null)
     setUploadCaption('')
     setUploadCategory('general')
-    setUploadPublic(true)
+    setUploadPublic(false)
     setUploadPreview(null)
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
@@ -342,6 +343,11 @@ export default function GaleriaAdminPage() {
                   </div>
                 </div>
               </div>
+              <p className={`text-xs ${uploadPublic ? 'text-red-700 font-medium' : 'text-muted-foreground'}`}>
+                {uploadPublic
+                  ? 'Se verá en la web en cuanto la subas.'
+                  : 'No se verá en la web hasta que la muestres con el botón del ojo.'}
+              </p>
 
               <div className="flex justify-end gap-2">
                 <Button variant="outline" onClick={() => setOpenUpload(false)}>
