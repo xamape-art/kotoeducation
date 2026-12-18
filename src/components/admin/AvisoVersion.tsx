@@ -90,7 +90,7 @@ export default function AvisoVersion() {
         <p className="text-xs text-muted-foreground leading-snug mt-0.5">
           {motivo === 'rota'
             ? 'Se ha publicado una actualización mientras la tenías abierta. Recarga y vuelve a intentarlo.'
-            : 'Recarga cuando termines lo que estés haciendo. Guarda antes lo que tengas a medias.'}
+            : 'Recarga cuando termines lo que estés haciendo para ver las novedades. Guarda antes lo que tengas a medias.'}
         </p>
         <Button size="sm" className="mt-2" onClick={() => window.location.reload()}>
           Recargar

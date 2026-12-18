@@ -5,6 +5,7 @@ import AdminSidebar from '@/components/admin/AdminSidebar'
 import HeaderUserMenu from '@/components/admin/HeaderUserMenu'
 import MobileNav from '@/components/admin/MobileNav'
 import AvisoVersion from '@/components/admin/AvisoVersion'
+import Novedades from '@/components/admin/Novedades'
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient()
@@ -24,7 +25,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <div className="text-sm text-muted-foreground">
             <span className="font-display text-base text-foreground">Panel de administración</span>
           </div>
-          <HeaderUserMenu email={user.email || ''} />
+          <div className="flex items-center gap-1">
+            <Novedades />
+            <HeaderUserMenu email={user.email || ''} />
+          </div>
         </header>
         <main className="flex-1 p-4 md:p-6 overflow-auto print:p-0 print:overflow-visible">{children}</main>
       </div>
