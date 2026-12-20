@@ -463,6 +463,7 @@ export default function FacturaDetailPage() {
                   <option value="cash">Efectivo</option>
                   <option value="card">Tarjeta</option>
                   <option value="bizum">Bizum</option>
+                  <option value="stripe">Stripe</option>
                 </select>
               </div>
             </div>

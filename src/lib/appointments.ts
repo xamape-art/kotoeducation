@@ -17,4 +17,5 @@ export const PAYMENT_METHOD_LABELS: Record<string, string> = {
   transfer: 'Transferencia',
   card: 'Tarjeta',
   bizum: 'Bizum',
+  stripe: 'Stripe',
 }

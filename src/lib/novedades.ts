@@ -16,6 +16,16 @@ export type Novedad = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-12-20a',
+    fecha: '2026-12-20',
+    titulo: 'Stripe como forma de pago',
+    cambios: [
+      'Ya puedes elegir Stripe al cobrar una cita, al marcar una factura como cobrada y al apuntar un ingreso en Contabilidad.',
+      'Sirve para apuntar pagos que ya has recibido por Stripe. Los pedidos de la tienda online se siguen registrando solos, como Tarjeta.',
+      'En Contabilidad los cobros por Stripe llevan una etiqueta de color naranja.',
+    ],
+  },
+  {
     id: '2026-12-18g',
     fecha: '2026-12-18',
     titulo: 'Más avisos para evitar sustos',

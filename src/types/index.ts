@@ -60,7 +60,7 @@ export interface Income {
   description: string
   amount: number
   appointment_id: string | null
-  payment_method: 'cash' | 'transfer' | 'card' | 'bizum'
+  payment_method: 'cash' | 'transfer' | 'card' | 'bizum' | 'stripe'
 }
 
 export interface Expense {
@@ -141,7 +141,7 @@ export interface Invoice {
   total: number
   status: 'pending' | 'paid'
   paid_at: string | null
-  payment_method: 'cash' | 'transfer' | 'card' | 'bizum' | null
+  payment_method: 'cash' | 'transfer' | 'card' | 'bizum' | 'stripe' | null
   income_id: string | null
   notes: string | null
 }

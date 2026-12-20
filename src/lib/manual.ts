@@ -257,7 +257,7 @@ export const MANUAL: Seccion[] = [
     id: 'cobros',
     titulo: 'Cobros y formas de pago',
     resumen:
-      'Todo cobro acaba como un ingreso en **Contabilidad**, con su fecha, importe y forma de pago. Hay cuatro formas de pago: Efectivo, Transferencia, Tarjeta y Bizum.',
+      'Todo cobro acaba como un ingreso en **Contabilidad**, con su fecha, importe y forma de pago. Hay cinco formas de pago: Efectivo, Transferencia, Tarjeta, Bizum y Stripe.',
     apartados: [
       {
         id: 'resumen',
@@ -265,13 +265,13 @@ export const MANUAL: Seccion[] = [
         bloques: [
           tabla(
             ['Dónde se cobra', 'Formas de pago que se pueden elegir', 'Qué se crea en Contabilidad'],
-            ['Calendario (cita)', 'Efectivo, Transferencia, Tarjeta, Bizum', 'Un ingreso con el precio de la cita'],
-            ['Factura', 'Transferencia, Efectivo, Tarjeta, Bizum', 'Un ingreso con el total de la factura'],
-            ['Contabilidad (ingreso a mano)', 'Efectivo, Transferencia, Tarjeta, Bizum', 'El ingreso que escribas'],
+            ['Calendario (cita)', 'Efectivo, Transferencia, Tarjeta, Bizum, Stripe', 'Un ingreso con el precio de la cita'],
+            ['Factura', 'Transferencia, Efectivo, Tarjeta, Bizum, Stripe', 'Un ingreso con el total de la factura'],
+            ['Contabilidad (ingreso a mano)', 'Efectivo, Transferencia, Tarjeta, Bizum, Stripe', 'El ingreso que escribas'],
             ['Tienda online', 'Se paga en la web; siempre queda como Tarjeta', 'Un ingreso y una factura ya cobrada']
           ),
           p(
-            'En la lista de ingresos de Contabilidad, cada forma de pago lleva una etiqueta de color: verde Efectivo, azul Transferencia, morado Tarjeta y cian Bizum.'
+            'En la lista de ingresos de Contabilidad, cada forma de pago lleva una etiqueta de color: verde Efectivo, azul Transferencia, morado Tarjeta, cian Bizum y naranja Stripe.'
           ),
         ],
       },
@@ -362,7 +362,7 @@ export const MANUAL: Seccion[] = [
             'Emite una factura ya cobrada, con el IVA desglosado y los gastos de envío.',
             'Envía un correo con el pedido a Koto Education y otro de confirmación al cliente.'
           ),
-          p('Estos ingresos y facturas siempre quedan con forma de pago Tarjeta. Bizum solo se usa en los cobros que registras tú.'),
+          p('Estos ingresos y facturas siempre quedan con forma de pago Tarjeta, aunque se paguen a través de Stripe. Bizum y Stripe solo se usan en los cobros que registras tú.'),
         ],
       },
       {
@@ -381,6 +381,20 @@ export const MANUAL: Seccion[] = [
           p(
             'Los cobros antiguos que se hicieron por Bizum y se apuntaron con otro método se pueden corregir editando el ingreso en Contabilidad. Los de facturas se corrigen con **Marcar pendiente** y volviendo a marcarla cobrada con Bizum.'
           ),
+        ],
+      },
+      {
+        id: 'stripe',
+        titulo: 'Cobrar por Stripe',
+        bloques: [
+          p(
+            'Elige **Stripe** en el **Método** cuando un cliente te haya pagado una cita o una factura a través de Stripe, fuera de la tienda online. !!La aplicación solo apunta el cobro: no cobra al cliente ni comprueba el pago en Stripe.!!'
+          ),
+          pasos(
+            'Comprueba en tu cuenta de Stripe que el pago se ha completado.',
+            'Regístralo donde corresponda: en la cita, en la factura o en **Contabilidad** → **+ Ingreso**, con Método **Stripe**.'
+          ),
+          p('!!Los pedidos de la tienda online no se apuntan aquí: su ingreso y su factura se crean solos.!!'),
         ],
       },
       {
